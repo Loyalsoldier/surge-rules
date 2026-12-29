@@ -10,6 +10,10 @@ on:
       - master
     paths-ignore:
       - "**/README.md"
+defaults:
+  run:
+    # Explicitly using bash enables pipefail, so a failed download fails the step
+    shell: bash
 jobs:
   build:
     name: Build
