@@ -40,77 +40,83 @@ jobs:
         run: |
           mkdir -p ruleset
 
-      - name: Generate icloud.txt file
-        run: |
-          curl -sSL ${custom_icloud} | grep -E "^full:" | awk -F ':' '{printf "%s\n", $2}' > icloud.txt
-          curl -sSL ${custom_icloud} | grep -E "^domain:" | awk -F ':' '{printf ".%s\n", $2}' >> icloud.txt
-          curl -sSL ${custom_icloud} | grep -E "^full:" | awk -F ':' '{printf "DOMAIN,%s\n", $2}' > ruleset/icloud.txt
-          curl -sSL ${custom_icloud} | grep -E "^domain:" | awk -F ':' '{printf "DOMAIN-SUFFIX,%s\n", $2}' >> ruleset/icloud.txt
-
       - name: Generate google.txt file
         run: |
-          curl -sSL ${felixonmars_google} | perl -ne '/^server=\/([^\/]+)\// && print ".$1\n"' > google.txt
-          curl -sSL ${felixonmars_google} | perl -ne '/^server=\/([^\/]+)\// && print "DOMAIN-SUFFIX,$1\n"' > ruleset/google.txt
+          curl -L --retry 3 --fail-with-body ${felixonmars_google} | perl -ne '/^server=\/([^\/]+)\// && print ".$1\n"' > google.txt
+          curl -L --retry 3 --fail-with-body ${felixonmars_google} | perl -ne '/^server=\/([^\/]+)\// && print "DOMAIN-SUFFIX,$1\n"' > ruleset/google.txt
 
       - name: Generate apple.txt file
         run: |
-          curl -sSL ${felixonmars_apple} | perl -ne '/^server=\/([^\/]+)\// && print ".$1\n"' > apple.txt
-          curl -sSL ${felixonmars_apple} | perl -ne '/^server=\/([^\/]+)\// && print "DOMAIN-SUFFIX,$1\n"' > ruleset/apple.txt
+          curl -L --retry 3 --fail-with-body ${felixonmars_apple} | perl -ne '/^server=\/([^\/]+)\// && print ".$1\n"' > apple.txt
+          curl -L --retry 3 --fail-with-body ${felixonmars_apple} | perl -ne '/^server=\/([^\/]+)\// && print "DOMAIN-SUFFIX,$1\n"' > ruleset/apple.txt
 
-      - name: Generate direct.txt file
+      - name: Generate icloud.txt file
         run: |
-          curl -sSL ${Loyalsoldier_direct} | grep -Ev "^(regexp|keyword):" | perl -ne '/^(full:)([-_a-zA-Z0-9]+(\.[-_a-zA-Z0-9]+)*)/ && print "$2\n"' > direct.txt
-          curl -sSL ${Loyalsoldier_direct} | grep -Ev "^(regexp|keyword|full):" | perl -ne '/^(domain:)?([-_a-zA-Z0-9]+(\.[-_a-zA-Z0-9]+)*)/ && print ".$2\n"' >> direct.txt
-          curl -sSL ${Loyalsoldier_direct} | grep -Ev "^(regexp|keyword):" | perl -ne '/^(full:)([-_a-zA-Z0-9]+(\.[-_a-zA-Z0-9]+)*)/ && print "DOMAIN,$2\n"' > ruleset/direct.txt
-          curl -sSL ${Loyalsoldier_direct} | grep -Ev "^(regexp|keyword|full):" | perl -ne '/^(domain:)?([-_a-zA-Z0-9]+(\.[-_a-zA-Z0-9]+)*)/ && print "DOMAIN-SUFFIX,$2\n"' >> ruleset/direct.txt
-
-      - name: Generate proxy.txt file
-        run: |
-          curl -sSL ${Loyalsoldier_proxy} | grep -Ev "^(regexp|keyword):" | perl -ne '/^(full:)([-_a-zA-Z0-9]+(\.[-_a-zA-Z0-9]+)*)/ && print "$2\n"' > proxy.txt
-          curl -sSL ${Loyalsoldier_proxy} | grep -Ev "^(regexp|keyword|full):" | perl -ne '/^(domain:)?([-_a-zA-Z0-9]+(\.[-_a-zA-Z0-9]+)*)/ && print ".$2\n"' >> proxy.txt
-          curl -sSL ${Loyalsoldier_proxy} | grep -Ev "^(regexp|keyword):" | perl -ne '/^(full:)([-_a-zA-Z0-9]+(\.[-_a-zA-Z0-9]+)*)/ && print "DOMAIN,$2\n"' > ruleset/proxy.txt
-          curl -sSL ${Loyalsoldier_proxy} | grep -Ev "^(regexp|keyword|full):" | perl -ne '/^(domain:)?([-_a-zA-Z0-9]+(\.[-_a-zA-Z0-9]+)*)/ && print "DOMAIN-SUFFIX,$2\n"' >> ruleset/proxy.txt
-
-      - name: Generate reject.txt file
-        run: |
-          curl -sSL ${Loyalsoldier_reject} | grep -Ev "^(regexp|keyword):" | perl -ne '/^(domain:|full:)?([-_a-zA-Z0-9]+(\.[-_a-zA-Z0-9]+)*)/ && print ".$2\n"' > reject.txt
-          curl -sSL ${Loyalsoldier_reject} | grep -Ev "^(regexp|keyword):" | perl -ne '/^(domain:|full:)?([-_a-zA-Z0-9]+(\.[-_a-zA-Z0-9]+)*)/ && print "DOMAIN-SUFFIX,$2\n"' > ruleset/reject.txt
+          curl -L --retry 3 --fail-with-body ${custom_icloud} | perl -ne '/^(full:)([^:]+)(\n|:@.+\n)/ && print "$2\n"' > icloud.txt
+          curl -L --retry 3 --fail-with-body ${custom_icloud} | perl -ne '/^(domain:)?([^:]+)(\n|:@.+\n)/ && print ".$2\n"' >> icloud.txt
+          curl -L --retry 3 --fail-with-body ${custom_icloud} | perl -ne '/^(full:)([^:]+)(\n|:@.+\n)/ && print "DOMAIN,$2\n"' > ruleset/icloud.txt
+          curl -L --retry 3 --fail-with-body ${custom_icloud} | perl -ne '/^(domain:)?([^:]+)(\n|:@.+\n)/ && print "DOMAIN-SUFFIX,$2\n"' >> ruleset/icloud.txt
 
       - name: Generate private.txt file
         run: |
-          curl -sSL ${custom_private} | awk -F ':' '/^full:/ {printf "%s\n", $2}' > private.txt
-          curl -sSL ${custom_private} | awk -F ':' '/^domain:/ {printf ".%s\n", $2}' >> private.txt
-          curl -sSL ${custom_private} | awk -F ':' '/^full:/ {printf "DOMAIN,%s\n", $2}' > ruleset/private.txt
-          curl -sSL ${custom_private} | awk -F ':' '/^domain:/ {printf "DOMAIN-SUFFIX,%s\n", $2}' >> ruleset/private.txt
-
-      - name: Generate gfw.txt file
-        run: |
-          curl -sSL ${Loyalsoldier_gfw} | grep -Ev "^(regexp|keyword):" | perl -ne '/^(domain:|full:)?([-_a-zA-Z0-9]+(\.[-_a-zA-Z0-9]+)*)/ && print ".$2\n"' > gfw.txt
-          curl -sSL ${Loyalsoldier_gfw} | grep -Ev "^(regexp|keyword):" | perl -ne '/^(domain:|full:)?([-_a-zA-Z0-9]+(\.[-_a-zA-Z0-9]+)*)/ && print "DOMAIN-SUFFIX,$2\n"' > ruleset/gfw.txt
-
-      - name: Generate greatfire.txt file
-        run: |
-          curl -sSL ${Loyalsoldier_greatfire} | grep -Ev "^(regexp|keyword):" | perl -ne '/^(domain:|full:)?([-_a-zA-Z0-9]+(\.[-_a-zA-Z0-9]+)*)/ && print ".$2\n"' > greatfire.txt
-          curl -sSL ${Loyalsoldier_greatfire} | grep -Ev "^(regexp|keyword):" | perl -ne '/^(domain:|full:)?([-_a-zA-Z0-9]+(\.[-_a-zA-Z0-9]+)*)/ && print "DOMAIN-SUFFIX,$2\n"' > ruleset/greatfire.txt
+          curl -L --retry 3 --fail-with-body ${custom_private} | perl -ne '/^(full:)([^:]+)(\n|:@.+\n)/ && print "$2\n"' > private.txt
+          curl -L --retry 3 --fail-with-body ${custom_private} | perl -ne '/^(domain:)?([^:]+)(\n|:@.+\n)/ && print ".$2\n"' >> private.txt
+          curl -L --retry 3 --fail-with-body ${custom_private} | perl -ne '/^(full:)([^:]+)(\n|:@.+\n)/ && print "DOMAIN,$2\n"' > ruleset/private.txt
+          curl -L --retry 3 --fail-with-body ${custom_private} | perl -ne '/^(domain:)?([^:]+)(\n|:@.+\n)/ && print "DOMAIN-SUFFIX,$2\n"' >> ruleset/private.txt
 
       - name: Generate tld-not-cn.txt file
         run: |
-          curl -sSL ${custom_tld_not_cn} | grep -E "^domain:" | awk -F ':' '{printf ".%s\n", $2}' > tld-not-cn.txt
-          curl -sSL ${custom_tld_not_cn} | grep -E "^domain:" | awk -F ':' '{printf "DOMAIN-SUFFIX,%s\n", $2}' > ruleset/tld-not-cn.txt
+          curl -L --retry 3 --fail-with-body "${custom_tld_not_cn}" | perl -ne '/^(domain:)?([^:]+)(\n|:@.+\n)/ && print ".$2\n"' > tld-not-cn.txt
+          curl -L --retry 3 --fail-with-body "${custom_tld_not_cn}" | perl -ne '/^(domain:)?([^:]+)(\n|:@.+\n)/ && print "DOMAIN-SUFFIX,$2\n"' > ruleset/tld-not-cn.txt
+
+      - name: Generate direct.txt file
+        run: |
+          curl -L --retry 3 --fail-with-body ${Loyalsoldier_direct} | perl -ne '/^(full:)([^:]+)(\n|:@.+\n)/ && print "$2\n"' > direct.txt
+          curl -L --retry 3 --fail-with-body ${Loyalsoldier_direct} | perl -ne '/^(domain:)?([^:]+)(\n|:@.+\n)/ && print ".$2\n"' >> direct.txt
+          curl -L --retry 3 --fail-with-body ${Loyalsoldier_direct} | perl -ne '/^(full:)([^:]+)(\n|:@.+\n)/ && print "DOMAIN,$2\n"' > ruleset/direct.txt
+          curl -L --retry 3 --fail-with-body ${Loyalsoldier_direct} | perl -ne '/^(domain:)?([^:]+)(\n|:@.+\n)/ && print "DOMAIN-SUFFIX,$2\n"' >> ruleset/direct.txt
+
+      - name: Generate proxy.txt file
+        run: |
+          curl -L --retry 3 --fail-with-body ${Loyalsoldier_proxy} | perl -ne '/^(full:)([^:]+)(\n|:@.+\n)/ && print "$2\n"' > proxy.txt
+          curl -L --retry 3 --fail-with-body ${Loyalsoldier_proxy} | perl -ne '/^(domain:)?([^:]+)(\n|:@.+\n)/ && print ".$2\n"' >> proxy.txt
+          curl -L --retry 3 --fail-with-body ${Loyalsoldier_proxy} | perl -ne '/^(full:)([^:]+)(\n|:@.+\n)/ && print "DOMAIN,$2\n"' > ruleset/proxy.txt
+          curl -L --retry 3 --fail-with-body ${Loyalsoldier_proxy} | perl -ne '/^(domain:)?([^:]+)(\n|:@.+\n)/ && print "DOMAIN-SUFFIX,$2\n"' >> ruleset/proxy.txt
+
+      - name: Generate reject.txt file
+        run: |
+          curl -L --retry 3 --fail-with-body ${Loyalsoldier_reject} | perl -ne '/^(full:)([^:]+)(\n|:@.+\n)/ && print "$2\n"' > reject.txt
+          curl -L --retry 3 --fail-with-body ${Loyalsoldier_reject} | perl -ne '/^(domain:)?([^:]+)(\n|:@.+\n)/ && print ".$2\n"' >> reject.txt
+          curl -L --retry 3 --fail-with-body ${Loyalsoldier_reject} | perl -ne '/^(full:)([^:]+)(\n|:@.+\n)/ && print "DOMAIN,$2\n"' > ruleset/reject.txt
+          curl -L --retry 3 --fail-with-body ${Loyalsoldier_reject} | perl -ne '/^(domain:)?([^:]+)(\n|:@.+\n)/ && print "DOMAIN-SUFFIX,$2\n"' >> ruleset/reject.txt
+
+      - name: Generate gfw.txt file
+        run: |
+          curl -L --retry 3 --fail-with-body ${Loyalsoldier_gfw} | perl -ne '/^(full:)([^:]+)(\n|:@.+\n)/ && print "$2\n"' > gfw.txt
+          curl -L --retry 3 --fail-with-body ${Loyalsoldier_gfw} | perl -ne '/^(domain:)?([^:]+)(\n|:@.+\n)/ && print ".$2\n"' >> gfw.txt
+          curl -L --retry 3 --fail-with-body ${Loyalsoldier_gfw} | perl -ne '/^(full:)([^:]+)(\n|:@.+\n)/ && print "DOMAIN,$2\n"' > ruleset/gfw.txt
+          curl -L --retry 3 --fail-with-body ${Loyalsoldier_gfw} | perl -ne '/^(domain:)?([^:]+)(\n|:@.+\n)/ && print "DOMAIN-SUFFIX,$2\n"' >> ruleset/gfw.txt
+
+      - name: Generate greatfire.txt file
+        run: |
+          curl -L --retry 3 --fail-with-body ${Loyalsoldier_greatfire} | perl -ne '/^(full:)([^:]+)(\n|:@.+\n)/ && print "$2\n"' > greatfire.txt
+          curl -L --retry 3 --fail-with-body ${Loyalsoldier_greatfire} | perl -ne '/^(domain:)?([^:]+)(\n|:@.+\n)/ && print ".$2\n"' >> greatfire.txt
+          curl -L --retry 3 --fail-with-body ${Loyalsoldier_greatfire} | perl -ne '/^(full:)([^:]+)(\n|:@.+\n)/ && print "DOMAIN,$2\n"' > ruleset/greatfire.txt
+          curl -L --retry 3 --fail-with-body ${Loyalsoldier_greatfire} | perl -ne '/^(domain:)?([^:]+)(\n|:@.+\n)/ && print "DOMAIN-SUFFIX,$2\n"' >> ruleset/greatfire.txt
 
       - name: Generate cncidr.txt file
         run: |
-          curl -sSL ${cn_cidr} | perl -ne '/^(\d{1,3}(\.\d{1,3}){3}\/\d{1,2})/ && print "IP-CIDR,$1\n"' > cncidr.txt
-          curl -sSL ${cn_cidr} | perl -ne '/^(\d{1,3}(\.\d{1,3}){3}\/\d{1,2})/ && print "IP-CIDR,$1\n"' > ruleset/cncidr.txt
-          curl -sSL ${cn_cidr} | grep ":" | perl -ne '/(.+\/\d+)/ && print "IP-CIDR6,$1\n"' >> cncidr.txt
-          curl -sSL ${cn_cidr} | grep ":" | perl -ne '/(.+\/\d+)/ && print "IP-CIDR6,$1\n"' >> ruleset/cncidr.txt
+          curl -L --retry 3 --fail-with-body ${cn_cidr} | perl -ne '/^(\d{1,3}(\.\d{1,3}){3}\/\d{1,2})/ && print "IP-CIDR,$1\n"' > cncidr.txt
+          curl -L --retry 3 --fail-with-body ${cn_cidr} | perl -ne '/^(.*:.*\/\d{1,3})/ && print "IP-CIDR6,$1\n"' >> cncidr.txt
+          curl -L --retry 3 --fail-with-body ${cn_cidr} | perl -ne '/^(\d{1,3}(\.\d{1,3}){3}\/\d{1,2})/ && print "IP-CIDR,$1\n"' > ruleset/cncidr.txt
+          curl -L --retry 3 --fail-with-body ${cn_cidr} | perl -ne '/^(.*:.*\/\d{1,3})/ && print "IP-CIDR6,$1\n"' >> ruleset/cncidr.txt
 
       - name: Generate telegramcidr.txt file
         run: |
-          curl -sSL ${telegram_cidr} | perl -ne '/^(\d{1,3}(\.\d{1,3}){3}\/\d{1,2})/ && print "IP-CIDR,$1\n"' > telegramcidr.txt
-          curl -sSL ${telegram_cidr} | perl -ne '/^(\d{1,3}(\.\d{1,3}){3}\/\d{1,2})/ && print "IP-CIDR,$1\n"' > ruleset/telegramcidr.txt
-          curl -sSL ${telegram_cidr} | grep ":" | perl -ne '/(.+\/\d+)/ && print "IP-CIDR6,$1\n"' >> telegramcidr.txt
-          curl -sSL ${telegram_cidr} | grep ":" | perl -ne '/(.+\/\d+)/ && print "IP-CIDR6,$1\n"' >> ruleset/telegramcidr.txt
+          curl -L --retry 3 --fail-with-body ${telegram_cidr} | perl -ne '/^(\d{1,3}(\.\d{1,3}){3}\/\d{1,2})/ && print "IP-CIDR,$1\n"' > telegramcidr.txt
+          curl -L --retry 3 --fail-with-body ${telegram_cidr} | perl -ne '/^(.*:.*\/\d{1,3})/ && print "IP-CIDR6,$1\n"' >> telegramcidr.txt
+          curl -L --retry 3 --fail-with-body ${telegram_cidr} | perl -ne '/^(\d{1,3}(\.\d{1,3}){3}\/\d{1,2})/ && print "IP-CIDR,$1\n"' > ruleset/telegramcidr.txt
+          curl -L --retry 3 --fail-with-body ${telegram_cidr} | perl -ne '/^(.*:.*\/\d{1,3})/ && print "IP-CIDR6,$1\n"' >> ruleset/telegramcidr.txt
 
       - name: Move files to publish directory
         run: |
